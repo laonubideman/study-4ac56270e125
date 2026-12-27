@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103f38"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>自习室</title>
+<style>body{margin:0;background:#f7f6ef;color:#153f36;font:16px/1.8 system-ui,sans-serif}main{max-width:26em;margin:19vh auto;padding:22px}h1{font-size:28px;margin:8px 0}p{margin:6px 0 20px}progress{width:100%;height:8px;accent-color:#176458}a{background:#155444;color:white;text-decoration:none;padding:9px 15px;border-radius:10px;display:inline-block;margin-right:9px}#home{color:#155444;background:#e2eee6}</style></head><body>
+<main><h1>自习室</h1><p id="stage">正在读取本机资料…</p><progress></progress><div id="links" hidden><a id="retry" href="">重试</a><a id="home" href="./">返回总览</a></div></main>
+<script>
+(async function(){
+ const hash=location.hash, raw=new URLSearchParams(location.search).get('s'), i=/^[1-9]$/.test(raw)?+raw:0;
+ const base=new URL('./',location.href),part=new URL(i+'.bin',base);
+ const progress=document.querySelector('progress'), label=document.querySelector('#stage');
+ const fail=msg=>{window.addEventListener('hashchange',()=>location.reload(),{once:true});label.textContent=msg;progress.hidden=true;document.querySelector('#links').hidden=false;document.querySelector('#retry').onclick=e=>{e.preventDefault();location.reload()};document.querySelector('#home').href=base.href+hash;document.querySelector('#home').hidden=!i};
+ if(!/^#[A-Za-z0-9_-]{43}$/.test(hash))return fail('请重新扫描二维码，或使用包含 # 后全部字符的完整链接。');
+ if(!window.crypto?.subtle||!window.DecompressionStream)return fail('请在新版 Safari 或 Chrome 中打开完整链接。');
+ const sw='serviceWorker' in navigator?navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null):Promise.resolve(null);
+ const cache=await Promise.resolve().then(()=>caches.open('study:'+base.pathname)).catch(()=>null);
+ let data,stored=false,cached=false;
+ try{
+  let res=await cache?.match(part.href).catch(()=>null);
+  stored=!!res;
+  if(!res){
+   label.textContent='正在下载加密资料…';
+   res=await fetch(part.href,{cache:'no-cache',signal:AbortSignal.timeout(120000)});
+   if(!res.ok)throw Error();
+  }
+  const total=Number(res.headers.get('content-length'));
+  if(res.body&&total>200000&&!stored){
+   let chunks=[],len=0;const reader=res.body.getReader();
+   while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);len+=value.byteLength;progress.value=Math.min(len/total,1);label.textContent='正在下载 '+(len/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB'}
+   data=new Uint8Array(await new Blob(chunks).arrayBuffer());
+  }else data=new Uint8Array(await res.arrayBuffer());
+ }catch{return fail('暂时读不到这份资料。第一次打开这门课需要联网，请检查网络后重试。')}
+ label.textContent='正在本机解锁…';
+ let clear;
+ try{
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+  clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:new TextEncoder().encode('study-'+i)},key,data.subarray(12));
+ }catch{return fail('链接无法解锁这份资料。请检查完整链接或重新扫码。')}
+ let html;
+ try{html=await new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}catch{return fail('无法打开资料，请用新版系统浏览器重试。')}
+ if(cache){
+  if(stored)cached=true;
+  else try{await cache.put(part.href,new Response(data,{headers:{'Content-Type':'application/octet-stream'}}));cached=true}catch{}
+ }
+ const offline=cached&&!!await Promise.race([sw,new Promise(r=>setTimeout(()=>r(null),2000))]);
+ if(i){
+  const bar='<div id="study-back" style="display:flex;align-items:center;justify-content:space-between;gap:10px;font:500 13px/1.5 system-ui,sans-serif;background:#f7f6ef;color:#47615a;border-bottom:1px solid #dce2d9;padding:0 16px;box-sizing:border-box"><a href="./'+hash+'" style="color:#174f40;font-size:14px;text-decoration:none;display:inline-block;padding:11px 0;line-height:1.5">← 九科总览</a><span>'+(offline?'本机已缓存':'请保持网络连接')+'</span></div>';
+  html=html.replace(/<body[^>]*>/i,s=>s+bar);
+ }
+ document.open();document.write(html);document.close();
+})().catch(()=>{const e=document.querySelector('#stage');if(e)e.textContent='页面加载遇到问题，请刷新或重新扫码。'})
+</script></body></html>
