@@ -4,6 +4,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  const res=await fetch(home+'index.html',{cache:'no-store'});
  if(!res.ok)throw Error('No shell');
  await (await caches.open(box)).put(home,res);
+ await refreshLinearNotes();
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
@@ -12,3 +13,13 @@ self.addEventListener('fetch',event=>{
  if(event.request.mode!=='navigate'||(u.origin+u.pathname!==home&&u.origin+u.pathname!==home+'index.html'))return;
  event.respondWith((async()=> (await (await caches.open(box)).match(home))||fetch(event.request))());
 });
+
+// Update an existing offline copy only after the refreshed file passes integrity checks.
+async function refreshLinearNotes(){
+ const cache=await caches.open("study:"+new URL(home).pathname);
+ const file=home+"4.bin";
+ if(!await cache.match(file))return;
+ const r=await fetch(file,{cache:"no-store",integrity:"sha256-Yh2/GZiuTNcSnqnRXvYz6wOg51fwoCY5fQnuaTE0zds="});
+ if(!r.ok)throw Error("Course update unavailable");
+ await cache.put(file,r);
+}
