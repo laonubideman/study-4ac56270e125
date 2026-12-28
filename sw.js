@@ -8,6 +8,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await refreshMathNotes();
  await refreshCulture();
  await refreshZhitu();
+ await refreshCRecite();
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
@@ -50,6 +51,15 @@ async function refreshZhitu(){
  const file=home+"3.bin";
  if(!await cache.match(file))return;
  const r=await fetch(file,{cache:"no-store",integrity:"sha256-QUPKOLyH5E0RVPCoEvIiB/MrbMCvlO8pMMpUX5BiXn8="});
+ if(!r.ok)throw Error("Course update unavailable");
+ await cache.put(file,r);
+}
+
+async function refreshCRecite(){
+ const cache=await caches.open("study:"+new URL(home).pathname);
+ const file=home+"1.bin";
+ if(!await cache.match(file))return;
+ const r=await fetch(file,{cache:"no-store",integrity:"sha256-QyzxWNPbker9pd7fdt3avbsRTIuv0gr3/UzvWzp0U88="});
  if(!r.ok)throw Error("Course update unavailable");
  await cache.put(file,r);
 }
