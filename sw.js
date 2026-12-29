@@ -23,7 +23,7 @@ async function refreshLinearNotes(){
  const cache=await caches.open("study:"+new URL(home).pathname);
  const file=home+"4.bin";
  if(!await cache.match(file))return;
- const r=await fetch(file,{cache:"no-store",integrity:"sha256-Yh2/GZiuTNcSnqnRXvYz6wOg51fwoCY5fQnuaTE0zds="});
+ const r=await fetch(file,{cache:"no-store",integrity:"sha256-N+9tDi/QX2ezP1AvNHdv/91MAR+NAi60csAoCz4KnMY="});
  if(!r.ok)throw Error("Course update unavailable");
  await cache.put(file,r);
 }
