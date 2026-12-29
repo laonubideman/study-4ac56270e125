@@ -59,7 +59,7 @@ async function refreshCRecite(){
  const cache=await caches.open("study:"+new URL(home).pathname);
  const file=home+"1.bin";
  if(!await cache.match(file))return;
- const r=await fetch(file,{cache:"no-store",integrity:"sha256-5q3OcoAAFTdZQwJr855r81ty7Eih9piSQCVctvmdNsk="});
+ const r=await fetch(file,{cache:"no-store",integrity:"sha256-9M4IHJ/T+WzdtQQjUdb1CZzRkf0HWl/rTyi0rFRcl7c="});
  if(!r.ok)throw Error("Course update unavailable");
  await cache.put(file,r);
 }
