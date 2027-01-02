@@ -41,7 +41,7 @@ async function refreshCulture(){
  const cache=await caches.open("study:"+new URL(home).pathname);
  const file=home+"2.bin";
  if(!await cache.match(file))return;
- const r=await fetch(file,{cache:"no-store",integrity:"sha256-ITJ1u5p/xntRlPTZDV/uDPrkWa+D1LHY/uTqU2j3LFI="});
+ const r=await fetch(file,{cache:"no-store",integrity:"sha256-JatpFdLjgYWkSsEty04v/vOBbEMEX3UfZckOdf74mtE="});
  if(!r.ok)throw Error("Course update unavailable");
  await cache.put(file,r);
 }
